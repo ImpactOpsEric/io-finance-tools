@@ -1,0 +1,9 @@
+{
+  "name": "Tool name",
+  "description": "One sentence shown on the portal card.",
+  "status": "draft",
+  "owner": "Name of the person who maintains it",
+  "category": "e.g. Payroll, Reporting, Reconciliation",
+  "dataTouched": "What data it reads or saves, and where",
+  "lastReviewed": "YYYY-MM-DD"
+}

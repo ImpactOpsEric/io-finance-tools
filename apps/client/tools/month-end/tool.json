@@ -1,0 +1,9 @@
+{
+  "name": "Month-end report",
+  "description": "Your monthly financial summary and variance commentary.",
+  "status": "draft",
+  "owner": "Eric",
+  "category": "Reporting",
+  "dataTouched": "Client P&amp;L and budget data; saved per client per month",
+  "lastReviewed": "2026-12-02"
+}

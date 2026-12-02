@@ -1,0 +1,10 @@
+# Netlify build settings for the client portal.
+# In Netlify, this project's Base directory must be: apps/client
+[build]
+  command = "node ../../scripts/build.mjs client"
+  publish = "dist"
+  # Skip the build when nothing in this portal or the shared code changed
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../../shared ../../scripts"
+
+[build.environment]
+  NODE_VERSION = "22"

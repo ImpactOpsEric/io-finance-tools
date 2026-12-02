@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Client Tools · Impact Ops</title>
+  <link rel="stylesheet" href="/shared/ui.css">
+</head>
+<body>
+  <main>
+    <h1>Your finance tools</h1>
+    <p class="io-lede">Tools provided by Impact Ops as part of your service.</p>
+    <div id="tools" class="io-grid"><p class="io-empty">Loading tools…</p></div>
+  </main>
+  <script type="module">
+    import { renderHeader, renderToolGrid } from "/shared/portal.js";
+    renderHeader({ portalName: "Client Tools" });
+    renderToolGrid(document.getElementById("tools"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Payroll journal splitter · Impact Ops</title>
+<link rel="stylesheet" href="/shared/ui.css">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #f7f7f5; color: #1a1a1a; margin: 0; padding: 0; font-size: 14px; line-height: 1.5; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+  .io-header { background: #fff; border-color: #e1e1dc; } .io-brand { color: #1a1a1a; } .io-header nav a { color: #2563eb; }
+  .steps { margin: 0; padding-left: 20px; } .steps li { margin-bottom: 4px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 18px 0 10px; }
+  .sub { color: #6b6b6b; font-size: 13px; }
+  .card { background: white; border: 1px solid #e1e1dc; border-radius: 8px; padding: 18px; margin-bottom: 14px; }
+  .hidden { display: none; }
+  label { display: block; font-size: 13px; color: #6b6b6b; margin-bottom: 4px; }
+  input[type="text"], input[type="date"], input[type="number"], select, textarea {
+    border: 1px solid #e1e1dc; border-radius: 6px; padding: 6px 10px; font-size: 14px; background: white; font-family: inherit;
+  }
+  textarea { width: 100%; max-width: 360px; }
+  button { background: #2563eb; color: white; border: none; border-radius: 6px; padding: 8px 16px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #d4d4d0; color: #6b6b6b; cursor: not-allowed; }
+  button.sec { background: white; color: #1a1a1a; border: 1px solid #e1e1dc; }
+  .row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid #e1e1dc; padding: 5px 8px; text-align: left; }
+  th { background: #f0f0eb; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+  .ok { background: #dcfce7; color: #15803d; }
+  .bad { background: #fee2e2; color: #b91c1c; }
+  .warn { background: #fef3c7; color: #b45309; }
+  .info-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+  .err-box { background: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+  .check { padding: 4px 0; display: flex; gap: 8px; align-items: flex-start; }
+  .check .ic { font-weight: 700; min-width: 14px; }
+  .check .ic.ok { color: #15803d; }
+  .check .ic.bad { color: #b91c1c; }
+  .check .ic.warn { color: #b45309; }
+  .small { font-size: 12px; color: #6b6b6b; }
+  code { background: #f0f0eb; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+  .emp-row { border: 1px solid #e1e1dc; border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .split-line { display: grid; grid-template-columns: 1fr 90px 30px; gap: 6px; margin-top: 4px; align-items: center; }
+  .preview-wrap { max-height: 360px; overflow-y: auto; border: 1px solid #e1e1dc; border-radius: 6px; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; font-size: 12px; color: #6b6b6b; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Payroll journal splitter</h1>
+  <p class="sub">Turns a payroll summary into a Xero manual journal, split by tracking category. Files are processed in your browser and never uploaded.</p>
+
+  <details class="card" open>
+    <summary style="font-size:14px;color:#1a1a1a;font-weight:600">How to use it</summary>
+    <ol class="steps" style="margin-top:10px">
+      <li>Export the client's chart of accounts from Xero (Accounting &rarr; Advanced &rarr; Chart of accounts &rarr; Export).</li>
+      <li>Load the chart of accounts and the payroll summary CSV below.</li>
+      <li>Check the pay date, period and client name.</li>
+      <li>Enter the tracking category exactly as it appears in Xero, with one option per line, then click <strong>Apply tracking</strong>.</li>
+      <li>Set each employee's split. Tick <strong>director</strong> for directors.</li>
+      <li>When every check is green, download the journal.</li>
+      <li>In Xero: Business &rarr; Manual Journals &rarr; Import, and choose the downloaded file. Save a copy in the client's payroll folder.</li>
+    </ol>
+    <p class="small" style="margin:8px 0 0">First time for a client? Import as a draft and check it in Xero before posting.</p>
+  </details>
+
+  <div class="card">
+    <h2>Files</h2>
+    <div class="row">
+      <div>
+        <label>Chart of Accounts (Xero CoA export)</label>
+        <input type="file" id="coa-file" accept=".csv">
+      </div>
+      <div>
+        <label>Payroll Summary</label>
+        <input type="file" id="payroll-file" accept=".csv">
+      </div>
+    </div>
+    <div id="file-status" class="small"></div>
+    <div id="file-error"></div>
+  </div>
+
+  <div class="card hidden" id="payrun-card">
+    <h2>Pay run</h2>
+    <div class="row">
+      <div><label>Pay date</label><input type="date" id="pay-date"></div>
+      <div><label>Period label</label><input type="text" id="period-label" placeholder="April 2026"></div>
+      <div><label>Client name</label><input type="text" id="client-name" placeholder="e.g. Impact Operations Limited" style="width:240px"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="tracking-card">
+    <h2>Tracking category</h2>
+    <div class="row">
+      <div>
+        <label>Category name (matches your Xero "Settings &rarr; Tracking")</label>
+        <input type="text" id="tracking-name" placeholder="Department">
+      </div>
+    </div>
+    <label>Options (one per line)</label>
+    <textarea id="tracking-options" rows="4" placeholder="Finance&#10;Ops Infrastructure&#10;Overhead&#10;Recruitment &amp; HR"></textarea>
+    <div style="margin-top:6px"><button class="sec" onclick="applyTracking()">Apply tracking</button></div>
+  </div>
+
+  <div class="card hidden" id="splits-card">
+    <h2>Splits per employee</h2>
+    <p class="sub">Tick "director" to send gross pay to 478 instead of 477. Splits don't need to sum to 100% for directors &mdash; leave blank to book unsplit.</p>
+    <div id="splits-list"></div>
+  </div>
+
+  <div class="card hidden" id="output-card">
+    <h2>Review &amp; download</h2>
+    <div id="checks"></div>
+    <details><summary>Journal preview (<span id="line-count">0</span> lines)</summary><div class="preview-wrap" id="preview"></div></details>
+    <div style="margin-top:10px">
+      <button id="download-btn" disabled onclick="downloadJournal()">Download Xero journal CSV</button>
+      <span class="small" id="download-hint">Fix the red checks above to enable.</span>
+    </div>
+  </div>
+
+  <p class="small" style="text-align:center; margin-top:18px">Payroll journal splitter &middot; <a href="#" onclick="document.getElementById('config-details').open=true;return false">show defaults</a></p>
+  <details id="config-details" class="card" style="margin-top:6px">
+    <summary>Column mappings &amp; account mapping (defaults baked in)</summary>
+    <p class="small">These are fixed for now. If a client needs different column names or account codes, ask the tools owner.</p>
+    <div id="defaults-show"></div>
+  </details>
+</div>
+
+<script>
+// ============================================================
+// EDIT THESE if your payroll provider uses different column names
+// or your client uses different Xero account codes
+// ============================================================
+const COLUMN_MAPPINGS = {
+  first_name: 'Name',
+  last_name: 'Surname',
+  gross_pay: 'Gross pay',
+  paye_tax: 'Tax',
+  employee_nic: 'Employee NICs',
+  student_loan: 'Student + Postgrad Loan deduction',
+  net_pay: 'Net pay',
+  employer_nic: 'Employer NICs',
+  employer_pension: 'Employer pension',
+  cost_to_employer: 'Cost to employer'
+};
+
+// Journal template. Each row = one journal line.
+// components: + separates fields to sum. employee_filter: 'all' | 'director' | 'non-director'
+const ACCOUNT_MAPPING = [
+  {id:'1', code:'477', name:'Salaries',                          dc:'Debit',  components:'gross_pay',                 filter:'non-director', desc:'Salaries'},
+  {id:'2', code:'478', name:"Directors' Remuneration",           dc:'Debit',  components:'gross_pay',                 filter:'director',     desc:"Directors' Remuneration"},
+  {id:'3', code:'479', name:'Employers National Insurance',      dc:'Debit',  components:'employer_nic',              filter:'all',          desc:'Employer NIC'},
+  {id:'4', code:'482', name:'Pensions Costs',                    dc:'Debit',  components:'employer_pension',          filter:'all',          desc:'Pension Costs'},
+  {id:'5', code:'814', name:'Wages Payable - Payroll',           dc:'Credit', components:'net_pay',                   filter:'all',          desc:'Net Wages'},
+  {id:'6', code:'825', name:'PAYE Payable',                      dc:'Credit', components:'paye_tax',                  filter:'all',          desc:'PAYE'},
+  {id:'7', code:'826', name:'NIC Payable',                       dc:'Credit', components:'employee_nic+employer_nic', filter:'all',          desc:'NIC (Employee + Employer)'},
+  {id:'8', code:'858', name:'Pensions Payable',                  dc:'Credit', components:'employer_pension',          filter:'all',          desc:'Pension Payable'},
+  {id:'9', code:'947', name:'Student Loan Deductions Payable',   dc:'Credit', components:'student_loan',              filter:'all',          desc:'Student Loan'}
+];
+const TAX_RATE = 'No VAT';
+
+// ============================================================
+// State
+// ============================================================
+const S = {
+  coa: null,            // [{code, name, ...}]
+  employees: null,      // [{first_name, last_name, gross_pay, ...}]
+  totals: null,         // {gross_pay: ..., ...}
+  trackingName: null,
+  trackingOptions: [],  // ['Finance', 'Ops Infrastructure', ...]
+  splits: {},           // { 'Joe Bloggs': { isDirector: false, rows: [{option, percent}] } }
+  journal: []
+};
+
+// ============================================================
+// CSV parsing
+// ============================================================
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i+1] === '"') { field += '"'; i++; }
+      else if (c === '"') q = false;
+      else field += c;
+    } else {
+      if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+  }
+  if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.length > 0 && !(r.length === 1 && r[0] === ''));
+}
+
+function escapeCSV(v) {
+  const s = (v === null || v === undefined) ? '' : String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function num(v) { return parseFloat((v || '0').replace(/,/g, '')) || 0; }
+
+// ============================================================
+// File handlers
+// ============================================================
+document.getElementById('coa-file').addEventListener('change', async (e) => {
+  if (!e.target.files.length) return;
+  try {
+    const text = await e.target.files[0].text();
+    const rows = parseCSV(text);
+    if (rows.length < 2) throw new Error('CoA file is empty');
+    const headers = rows[0].map(h => h.trim());
+    const codeIdx = headers.indexOf('*Code');
+    const nameIdx = headers.indexOf('*Name');
+    if (codeIdx === -1) throw new Error('CoA must have a "*Code" column (Xero export format)');
+    S.coa = rows.slice(1).map(r => ({ code: (r[codeIdx] || '').trim(), name: (r[nameIdx] || '').trim() })).filter(r => r.code);
+    updateFileStatus();
+    advance();
+  } catch (err) {
+    document.getElementById('file-error').innerHTML = '<div class="err-box">CoA: ' + err.message + '</div>';
+  }
+});
+
+document.getElementById('payroll-file').addEventListener('change', async (e) => {
+  if (!e.target.files.length) return;
+  document.getElementById('file-error').innerHTML = '';
+  try {
+    const text = await e.target.files[0].text();
+    parsePayroll(text);
+    updateFileStatus();
+    advance();
+  } catch (err) {
+    document.getElementById('file-error').innerHTML = '<div class="err-box">Payroll: ' + err.message + '</div>';
+  }
+});
+
+function updateFileStatus() {
+  const parts = [];
+  if (S.coa) parts.push('CoA loaded (' + S.coa.length + ' accounts)');
+  if (S.employees) parts.push('Payroll loaded (' + S.employees.length + ' employees, £' + S.employees.reduce((s,e) => s + e.cost_to_employer, 0).toFixed(2) + ' cost to employer)');
+  document.getElementById('file-status').textContent = parts.join(' · ');
+}
+
+function parsePayroll(text) {
+  const rows = parseCSV(text);
+  const sourceCols = Object.values(COLUMN_MAPPINGS);
+  // Find header row
+  let hi = -1;
+  for (let i = 0; i < rows.length; i++) {
+    const matches = rows[i].filter(c => sourceCols.includes(c.trim())).length;
+    if (matches >= 3) { hi = i; break; }
+  }
+  if (hi === -1) throw new Error('Could not find a payroll header row. Expected column names like ' + sourceCols.slice(0, 3).join(', ') + '. If your payroll provider uses different column names, ask the tools owner to add them.');
+  const headers = rows[hi].map(h => h.trim());
+  const employees = [];
+  let totalsRow = null;
+  for (const r of rows.slice(hi + 1)) {
+    const o = {};
+    headers.forEach((h, i) => o[h] = (r[i] || '').trim());
+    const name = o[COLUMN_MAPPINGS.first_name] || '';
+    const surname = o[COLUMN_MAPPINGS.last_name] || '';
+    if (name.toUpperCase().includes('TOTAL')) { totalsRow = o; continue; }
+    if (!name || !surname) continue;
+    const emp = {};
+    Object.entries(COLUMN_MAPPINGS).forEach(([cf, sc]) => {
+      emp[cf] = (cf === 'first_name' || cf === 'last_name') ? o[sc] : num(o[sc]);
+    });
+    emp.fullName = emp.first_name + ' ' + emp.last_name;
+    employees.push(emp);
+  }
+  const totals = {};
+  if (totalsRow) {
+    Object.entries(COLUMN_MAPPINGS).forEach(([cf, sc]) => {
+      if (cf !== 'first_name' && cf !== 'last_name') totals[cf] = num(totalsRow[sc]);
+    });
+  }
+  S.employees = employees;
+  S.totals = totals;
+}
+
+// ============================================================
+// Advance: show next applicable card
+// ============================================================
+function advance() {
+  if (S.coa && S.employees) {
+    document.getElementById('payrun-card').classList.remove('hidden');
+    document.getElementById('tracking-card').classList.remove('hidden');
+    setPayRunDefaults();
+  }
+  if (S.trackingName && S.trackingOptions.length) {
+    initSplits();
+    document.getElementById('splits-card').classList.remove('hidden');
+    document.getElementById('output-card').classList.remove('hidden');
+    renderSplits();
+    recompute();
+  }
+}
+
+function setPayRunDefaults() {
+  const pd = document.getElementById('pay-date');
+  if (!pd.value) {
+    const d = new Date(); d.setDate(0);
+    pd.value = d.toISOString().slice(0, 10);
+    document.getElementById('period-label').value = d.toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+  }
+}
+
+['pay-date', 'period-label', 'client-name'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => { if (S.trackingName) recompute(); });
+});
+
+// ============================================================
+// Tracking setup
+// ============================================================
+function applyTracking() {
+  const name = document.getElementById('tracking-name').value.trim();
+  const opts = document.getElementById('tracking-options').value.split('\n').map(o => o.trim()).filter(o => o);
+  if (!name) { alert('Enter a tracking category name.'); return; }
+  if (!opts.length) { alert('Enter at least one tracking option.'); return; }
+  S.trackingName = name;
+  S.trackingOptions = opts;
+  advance();
+}
+
+// ============================================================
+// Splits
+// ============================================================
+function initSplits() {
+  if (Object.keys(S.splits).length > 0) return;  // already initialized
+  S.employees.forEach(emp => {
+    S.splits[emp.fullName] = { isDirector: false, rows: [] };
+  });
+}
+
+function renderSplits() {
+  const list = document.getElementById('splits-list');
+  let html = '';
+  S.employees.forEach(emp => {
+    const sp = S.splits[emp.fullName];
+    const sumPct = sp.rows.reduce((a, b) => a + (b.percent || 0), 0);
+    let pill;
+    if (sp.rows.length === 0) pill = '<span class="pill warn">unsplit (no tracking)</span>';
+    else if (Math.abs(sumPct - 100) < 0.001) pill = '<span class="pill ok">' + sumPct.toFixed(1) + '%</span>';
+    else pill = '<span class="pill bad">' + sumPct.toFixed(1) + '%</span>';
+
+    // Escape quotes so the name survives inside onclick="..." attributes
+    const en = JSON.stringify(emp.fullName).replace(/"/g, "&quot;");
+    html += '<div class="emp-row">';
+    html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px">';
+    html += '<div><strong>' + emp.first_name + ' ' + emp.last_name + '</strong> <span class="small">&middot; £' + emp.cost_to_employer.toFixed(2) + ' cost to employer</span>';
+    html += ' <label style="display:inline; margin-left:14px"><input type="checkbox"' + (sp.isDirector ? ' checked' : '') + ' onchange="toggleDirector(' + en + ', this.checked)"> director</label></div>';
+    html += pill + '</div>';
+    sp.rows.forEach((r, i) => {
+      html += '<div class="split-line">';
+      html += '<select onchange="updateSplitOption(' + en + ', ' + i + ', this.value)">';
+      S.trackingOptions.forEach(o => { html += '<option' + (o === r.option ? ' selected' : '') + '>' + o + '</option>'; });
+      html += '</select>';
+      html += '<input type="number" step="0.01" min="0" max="100" value="' + r.percent + '" onchange="updateSplitPercent(' + en + ', ' + i + ', parseFloat(this.value))">';
+      html += '<button class="sec" onclick="removeSplit(' + en + ', ' + i + ')" style="padding:2px 8px">&times;</button>';
+      html += '</div>';
+    });
+    html += '<div style="margin-top:6px"><button class="sec" onclick="addSplit(' + en + ')">+ Add split row</button></div>';
+    html += '</div>';
+  });
+  list.innerHTML = html;
+}
+
+function toggleDirector(name, checked) { S.splits[name].isDirector = checked; renderSplits(); recompute(); }
+function addSplit(name) { S.splits[name].rows.push({ option: S.trackingOptions[0], percent: 0 }); renderSplits(); recompute(); }
+function removeSplit(name, i) { S.splits[name].rows.splice(i, 1); renderSplits(); recompute(); }
+function updateSplitOption(name, i, val) { S.splits[name].rows[i].option = val; recompute(); }
+function updateSplitPercent(name, i, val) { S.splits[name].rows[i].percent = val; renderSplits(); recompute(); }
+
+// ============================================================
+// Compute journal
+// ============================================================
+function buildJournal() {
+  const payDate = document.getElementById('pay-date').value;
+  const period = document.getElementById('period-label').value;
+  const lines = [];
+
+  S.employees.forEach(emp => {
+    const sp = S.splits[emp.fullName];
+    ACCOUNT_MAPPING.forEach(line => {
+      if (line.filter === 'director' && !sp.isDirector) return;
+      if (line.filter === 'non-director' && sp.isDirector) return;
+      const amount = line.components.split('+').reduce((s, c) => s + (emp[c.trim()] || 0), 0);
+      if (Math.abs(amount) < 0.005) return;
+
+      const useSplits = sp.rows.length > 0 && sp.rows.every(r => r.option);
+      if (!useSplits) {
+        lines.push(makeLine(line, emp, amount, '', payDate, period));
+      } else {
+        const pence = Math.round(amount * 100);
+        let allocated = 0;
+        sp.rows.forEach((r, i) => {
+          const linePence = (i === sp.rows.length - 1) ? (pence - allocated) : Math.round(pence * r.percent / 100);
+          if (i < sp.rows.length - 1) allocated += linePence;
+          lines.push(makeLine(line, emp, linePence / 100, r.option, payDate, period, r.percent));
+        });
+      }
+    });
+  });
+  S.journal = lines;
+}
+
+function makeLine(line, emp, amount, trackingOption, date, period, pct) {
+  const descSuffix = trackingOption ? (' - ' + trackingOption + (pct !== undefined ? ' (' + pct + '%)' : '')) : '';
+  return {
+    code: line.code, name: line.name, dc: line.dc, amount,
+    trackingOption, date,
+    description: line.desc + ' - ' + emp.first_name + ' ' + emp.last_name + descSuffix + (period ? ' - ' + period : ''),
+    _emp: emp.fullName, _id: line.id
+  };
+}
+
+// ============================================================
+// Validate
+// ============================================================
+function validate() {
+  const v = [];
+  const j = S.journal;
+  const dr = j.filter(l => l.dc === 'Debit').reduce((s, l) => s + l.amount, 0);
+  const cr = j.filter(l => l.dc === 'Credit').reduce((s, l) => s + l.amount, 0);
+  v.push({ ok: Math.abs(dr - cr) < 0.005, label: 'Debits equal Credits', detail: '£' + dr.toFixed(2) + ' vs £' + cr.toFixed(2) + ' (diff £' + (dr-cr).toFixed(2) + ')' });
+
+  let splitsOk = true; const splitsBad = [];
+  S.employees.forEach(emp => {
+    const sp = S.splits[emp.fullName];
+    if (sp.rows.length === 0) return;
+    const sum = sp.rows.reduce((a, b) => a + (b.percent || 0), 0);
+    if (Math.abs(sum - 100) > 0.001) { splitsOk = false; splitsBad.push(emp.fullName + ': ' + sum.toFixed(2) + '%'); }
+  });
+  v.push({ ok: splitsOk, label: 'Per-employee splits sum to 100%', detail: splitsOk ? 'OK' : splitsBad.join(', ') });
+
+  const validOpts = new Set(S.trackingOptions);
+  const usedOpts = new Set(j.filter(l => l.trackingOption).map(l => l.trackingOption));
+  const badOpts = [...usedOpts].filter(o => !validOpts.has(o));
+  v.push({ ok: badOpts.length === 0, label: 'Tracking options all valid', detail: badOpts.length === 0 ? usedOpts.size + ' used' : 'Unknown: ' + badOpts.join(', ') });
+
+  const validCodes = new Set(S.coa.map(r => r.code));
+  const usedCodes = new Set(ACCOUNT_MAPPING.map(r => r.code));
+  const badCodes = [...usedCodes].filter(c => !validCodes.has(c));
+  v.push({ ok: badCodes.length === 0, label: 'Account codes exist in CoA', detail: badCodes.length === 0 ? usedCodes.size + ' used' : 'Missing: ' + badCodes.join(', ') });
+
+  const t = S.totals || {};
+  const reconcile = [
+    ['Gross pay', ['1','2'], (t.gross_pay || 0)],
+    ['Employer NIC', ['3'], (t.employer_nic || 0)],
+    ['Pension', ['4'], (t.employer_pension || 0)],
+    ['Net pay', ['5'], (t.net_pay || 0)],
+    ['PAYE', ['6'], (t.paye_tax || 0)],
+    ['NIC payable', ['7'], (t.employee_nic || 0) + (t.employer_nic || 0)],
+    ['Student loan', ['9'], (t.student_loan || 0)]
+  ];
+  const mismatches = [];
+  let allMatch = true;
+  reconcile.forEach(([label, ids, src]) => {
+    const got = j.filter(l => ids.includes(l._id)).reduce((s, l) => s + l.amount, 0);
+    if (Math.abs(got - src) > 0.01) { allMatch = false; mismatches.push(label + ': £' + got.toFixed(2) + ' vs source £' + src.toFixed(2)); }
+  });
+  v.push({ ok: allMatch, label: 'Journal totals reconcile to source TOTAL row', detail: allMatch ? 'All cost types match.' : mismatches.join('; ') });
+
+  const unsplit = S.employees.filter(e => !S.splits[e.fullName].isDirector && S.splits[e.fullName].rows.length === 0);
+  if (unsplit.length > 0) v.push({ warn: true, ok: false, label: 'Some non-directors have no splits set', detail: 'Will book unsplit (no tracking): ' + unsplit.map(e => e.fullName).join(', ') });
+
+  return v;
+}
+
+// ============================================================
+// Render
+// ============================================================
+function recompute() {
+  buildJournal();
+  const checks = validate();
+  document.getElementById('checks').innerHTML = checks.map(c => {
+    const ic = c.ok ? '✓' : (c.warn ? '!' : '✗');
+    const cls = c.ok ? 'ok' : (c.warn ? 'warn' : 'bad');
+    return '<div class="check"><span class="ic ' + cls + '">' + ic + '</span><div><div>' + c.label + '</div><div class="small">' + c.detail + '</div></div></div>';
+  }).join('');
+
+  document.getElementById('line-count').textContent = S.journal.length;
+  let pHtml = '<table><thead><tr><th>Account</th><th>Description</th><th class="num">Debit</th><th class="num">Credit</th><th>Tracking</th></tr></thead><tbody>';
+  S.journal.forEach(l => {
+    pHtml += '<tr><td>' + l.code + ' ' + l.name + '</td><td>' + l.description + '</td><td class="num">' + (l.dc === 'Debit' ? l.amount.toFixed(2) : '') + '</td><td class="num">' + (l.dc === 'Credit' ? l.amount.toFixed(2) : '') + '</td><td>' + (l.trackingOption || '<span class="small">(none)</span>') + '</td></tr>';
+  });
+  const dr = S.journal.filter(l => l.dc === 'Debit').reduce((s,l) => s + l.amount, 0);
+  const cr = S.journal.filter(l => l.dc === 'Credit').reduce((s,l) => s + l.amount, 0);
+  pHtml += '<tr style="font-weight:600; background:#f0f0eb"><td colspan="2">Totals</td><td class="num">' + dr.toFixed(2) + '</td><td class="num">' + cr.toFixed(2) + '</td><td></td></tr></tbody></table>';
+  document.getElementById('preview').innerHTML = pHtml;
+
+  const hardChecks = checks.filter(c => !c.warn);
+  const allHardOk = hardChecks.every(c => c.ok);
+  document.getElementById('download-btn').disabled = !allHardOk;
+  document.getElementById('download-hint').textContent = allHardOk ? 'Ready to download.' : 'Fix the red checks above to enable.';
+}
+
+// ============================================================
+// Download
+// ============================================================
+function formatUKDate(iso) {
+  if (!iso) return '';
+  const p = iso.split('-');
+  return p[2] + '/' + p[1] + '/' + p[0];
+}
+
+function downloadJournal() {
+  const headers = ['Narration', 'Date', 'Description', 'AccountCode', 'TaxRate', 'Debit', 'Credit', 'TrackingName1', 'TrackingOption1'];
+  const client = document.getElementById('client-name').value.trim() || 'client';
+  const narration = 'Payroll - ' + (document.getElementById('period-label').value || '') + ' - ' + client;
+  const out = [headers.join(',')];
+  S.journal.forEach((l, i) => {
+    out.push([
+      escapeCSV(i === 0 ? narration : ''),
+      escapeCSV(formatUKDate(l.date)),
+      escapeCSV(l.description),
+      escapeCSV(l.code),
+      escapeCSV(TAX_RATE),
+      escapeCSV(l.dc === 'Debit' ? l.amount.toFixed(2) : ''),
+      escapeCSV(l.dc === 'Credit' ? l.amount.toFixed(2) : ''),
+      escapeCSV(l.trackingOption ? S.trackingName : ''),
+      escapeCSV(l.trackingOption)
+    ].join(','));
+  });
+  const csv = out.join('\n');
+  const safeName = client.replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  const filename = 'journal-' + (document.getElementById('pay-date').value || 'undated') + '-' + safeName + '.csv';
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+// ============================================================
+// Defaults display (for transparency)
+// ============================================================
+(function showDefaults() {
+  let html = '<p class="small"><strong>Column mappings</strong> (canonical field &rarr; column name in your payroll file):</p><table style="margin-bottom:10px"><tbody>';
+  Object.entries(COLUMN_MAPPINGS).forEach(([k, v]) => { html += '<tr><td><code>' + k + '</code></td><td>' + v + '</td></tr>'; });
+  html += '</tbody></table>';
+  html += '<p class="small"><strong>Account mapping</strong>:</p><table><thead><tr><th>Account</th><th>Dr/Cr</th><th>Components</th><th>Applies to</th></tr></thead><tbody>';
+  ACCOUNT_MAPPING.forEach(l => { html += '<tr><td>' + l.code + ' ' + l.name + '</td><td>' + l.dc + '</td><td>' + l.components + '</td><td>' + l.filter + '</td></tr>'; });
+  html += '</tbody></table>';
+  document.getElementById('defaults-show').innerHTML = html;
+})();
+</script>
+<script type="module">
+  import { renderHeader } from "/shared/portal.js";
+  renderHeader({ portalName: "Staff Tools" });
+</script>
+</body>
+</html>

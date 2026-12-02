@@ -1,0 +1,9 @@
+{
+  "name": "io-finance-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/build.mjs internal && node scripts/build.mjs client",
+    "check:live": "node scripts/build.mjs internal --production && node scripts/build.mjs client --production"
+  }
+}

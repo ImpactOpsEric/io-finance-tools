@@ -1,0 +1,9 @@
+{
+  "name": "Payroll journal splitter (Xero)",
+  "description": "Turns a payroll summary into a Xero manual journal CSV, split by tracking category per employee.",
+  "status": "beta",
+  "owner": "Eric",
+  "category": "Payroll",
+  "dataTouched": "Xero chart of accounts and payroll summary CSV, processed in the browser only; downloads a journal CSV",
+  "lastReviewed": "2026-12-02"
+}

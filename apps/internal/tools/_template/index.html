@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>TOOL NAME · Impact Ops</title>
+  <link rel="stylesheet" href="/shared/ui.css">
+</head>
+<body>
+  <main>
+    <h1>TOOL NAME</h1>
+    <p class="io-lede">One sentence on what this tool does.</p>
+
+    <section class="io-panel">
+      <h2>How to use it</h2>
+      <ol class="io-steps">
+        <li>Step one, in plain English.</li>
+        <li>Step two.</li>
+      </ol>
+      <!-- Tool interface goes here -->
+    </section>
+  </main>
+  <script type="module">
+    import { renderHeader } from "/shared/portal.js";
+    // import { saveReport, loadSettings, periodKey } from "/shared/drive.js";
+    renderHeader({ portalName: "Staff Tools" });
+  </script>
+</body>
+</html>
