@@ -1,0 +1,9 @@
+{
+  "name": "Month-end review (demo)",
+  "description": "Month-end close review and client pack. Demo edition: opens with a made-up client and figures; no sign-in or Google Drive.",
+  "status": "beta",
+  "owner": "Eric",
+  "category": "Reporting",
+  "dataTouched": "Demo only: built-in made-up figures, or sample files you load. Nothing is saved or uploaded.",
+  "lastReviewed": "2026-12-08"
+}

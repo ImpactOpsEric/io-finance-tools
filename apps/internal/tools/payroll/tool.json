@@ -1,0 +1,9 @@
+{
+  "name": "Payroll to accounting",
+  "description": "Turns a payroll provider's report (Deel, Remote, BrightPay and others) into Xero journals and bills, split by tracking category.",
+  "status": "beta",
+  "owner": "Eric",
+  "category": "Payroll",
+  "dataTouched": "Payroll report and Xero chart of accounts, processed in the browser only; client set-ups are kept in this browser; downloads CSV files",
+  "lastReviewed": "2026-12-08"
+}
